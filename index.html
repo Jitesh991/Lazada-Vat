@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lazada SOA & VAT Reconciliation Tool</title>
+<style>
+  :root{
+    --ink:#000083;
+    --paper:#f1f1f6;
+    --card:#ffffff;
+    --line:#d8d7e2;
+    --line-strong:#aaa9c2;
+    --accent:#ed6600;
+    --accent-light:#fde3d1;
+    --gold:#fca800;
+    --gold-light:#fff0d1;
+    --red:#f1184e;
+    --red-light:#fde1e8;
+    --magenta:#fd0fd0;
+    --magenta-light:#fbe3f9;
+    --mono: "SF Mono","Consolas","Menlo",monospace;
+    --serif: Georgia,"Times New Roman",serif;
+    --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:32px 20px 80px;
+    background:var(--paper);
+    font-family:var(--sans);
+    color:var(--ink);
+  }
+  .wrap{max-width:1040px;margin:0 auto;}
+  header.top{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:28px;
+  }
+  header.top h1{
+    font-family:var(--serif); font-weight:normal; font-size:26px; margin:0;
+    letter-spacing:0.3px;
+  }
+  header.top .sub{font-size:12px; color:#5c5c58; margin-top:4px;}
+  header.top .stamp{
+    font-family:var(--mono); font-size:11px; text-align:right; color:var(--magenta);
+    line-height:1.5; font-weight:700; border:1.5px solid var(--magenta); padding:6px 10px;
+    border-radius:3px; letter-spacing:0.5px;
+  }
+  .section{
+    background:var(--card); border:1px solid var(--line); border-radius:3px;
+    margin-bottom:22px; overflow:hidden;
+  }
+  .section h2{
+    font-family:var(--serif); font-size:16px; margin:0; padding:12px 18px;
+    background:var(--ink); color:var(--paper); display:flex; justify-content:space-between; align-items:center;
+  }
+  .section h2 small{font-family:var(--sans); font-size:11px; font-weight:normal; opacity:0.75;}
+  .section .body{padding:18px;}
+  .doc-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+  @media (max-width:900px){.doc-grid{grid-template-columns:1fr;}}
+  .doc-box{border:1px dashed var(--line-strong); border-radius:3px; padding:14px; background:#fbfaf7;}
+  .doc-box h3{font-size:13px; margin:0 0 10px; font-weight:600; color:var(--accent);}
+  .doc-box .filerow{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+  input[type=file]{font-size:11px; max-width:100%;}
+  .status{font-size:11px; color:#5c5c58; min-height:16px; margin-top:4px;}
+  .status.ok{color:var(--accent); font-weight:600;}
+  .status.err{color:var(--red); font-weight:600;}
+  .status.warn{color:var(--gold); font-weight:600;}
+  textarea.pastefallback{
+    width:100%; height:70px; font-family:var(--mono); font-size:11px;
+    border:1px solid var(--line); border-radius:3px; padding:6px; margin-top:6px; display:none;
+    resize:vertical;
+  }
+  .toggle-paste{font-size:11px; color:var(--accent); cursor:pointer; text-decoration:underline; background:none; border:none; padding:0; margin-top:4px;}
+  .convrow{display:flex; gap:14px; font-size:11px; margin:8px 0; flex-wrap:wrap;}
+  .convrow label{display:flex; align-items:center; gap:4px; cursor:pointer; color:#3a3a36;}
+  table.linetable{width:100%; border-collapse:collapse; font-size:12px; margin-top:10px;}
+  table.linetable th{
+    text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.4px;
+    color:#5c5c58; border-bottom:1px solid var(--line-strong); padding:4px 6px;
+  }
+  table.linetable td{padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  table.linetable td.num{text-align:right; font-family:var(--mono); white-space:nowrap;}
+  table.linetable td.chk{text-align:center;}
+  table.linetable input[type=text]{width:100%; border:none; background:transparent; font-size:12px; padding:2px;}
+  table.linetable input[type=number]{width:100%; border:none; background:transparent; font-size:12px; text-align:right; font-family:var(--mono); padding:2px;}
+  table.linetable input:focus{outline:1px solid var(--accent); background:#fff;}
+  .rowbtn{cursor:pointer; color:var(--red); font-size:13px; background:none; border:none; padding:0 4px;}
+  .addrow{font-size:11px; margin-top:8px; padding:4px 10px; border:1px solid var(--line-strong); background:var(--card); border-radius:3px; cursor:pointer;}
+  .footerfields{display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-top:12px; font-size:11px;}
+  .footerfields label{display:block; color:#5c5c58; margin-bottom:2px;}
+  .footerfields input{width:100%; font-family:var(--mono); font-size:12px; padding:4px 6px; border:1px solid var(--line); border-radius:2px;}
+  button.primary{
+    background:var(--accent); color:#fff; border:none; padding:11px 22px;
+    border-radius:3px; font-size:13px; font-weight:600; cursor:pointer; letter-spacing:0.2px;
+  }
+  button.primary:hover{background:#0c4a43;}
+  button.secondary{
+    background:var(--card); color:var(--ink); border:1px solid var(--line-strong); padding:8px 16px;
+    border-radius:3px; font-size:12px; cursor:pointer;
+  }
+  button.excel{
+    background:var(--gold); color:#fff; border:none; padding:8px 16px;
+    border-radius:3px; font-size:12px; cursor:pointer; font-weight:600;
+  }
+  button.excel:hover{background:#87692b;}
+  .actionbar{display:flex; justify-content:center; gap:12px; margin:26px 0;}
+  table.results{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.results th{
+    text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.4px;
+    color:#fff; background:var(--accent); padding:7px 8px;
+  }
+  table.results th.num{text-align:right;}
+  table.results td{padding:6px 8px; border-bottom:1px solid var(--line);}
+  table.results td.num{text-align:right; font-family:var(--mono); white-space:nowrap;}
+  table.results tr.total td{font-weight:700; border-top:2px solid var(--ink); border-bottom:none;}
+  table.results tr.flag td{background:var(--gold-light);}
+  table.results tr.flag td.desc::before{content:"\2691 "; color:var(--gold);}
+  table.results tr.novat td.desc{color:#8a8a86; font-style:italic;}
+  .checkline{display:flex; justify-content:space-between; padding:8px 18px; font-size:12.5px; border-top:1px solid var(--line);}
+  .checkline.ok{color:var(--accent);}
+  .checkline.bad{color:var(--red); font-weight:600;}
+  .checkline.info{color:#9c0a80; background:var(--magenta-light);}
+  .checkline .val{font-family:var(--mono);}
+  .metricgrid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:16px 18px;}
+  .metric{background:var(--accent-light); border-radius:3px; padding:12px 14px;}
+  .metric .label{font-size:10px; text-transform:uppercase; letter-spacing:0.4px; color:#3a5a54;}
+  .metric .value{font-family:var(--mono); font-size:19px; font-weight:700; color:var(--accent); margin-top:4px;}
+  .metric.gold{background:var(--gold-light);}
+  .metric.gold .label{color:#6b551f;}
+  .metric.gold .value{color:var(--gold);}
+  pre.voucher{
+    font-family:var(--mono); font-size:11.5px; white-space:pre; overflow-x:auto;
+    background:#fbfaf7; border:1px solid var(--line); padding:14px; border-radius:3px; line-height:1.6;
+  }
+  .copybar{display:flex; justify-content:flex-end; gap:8px; margin-top:8px;}
+  .hint{font-size:11px; color:#5c5c58; padding:0 18px 14px;}
+  .badge{display:inline-block; font-size:10px; padding:2px 7px; border-radius:10px; font-weight:600; letter-spacing:0.3px;}
+  .badge.matched{background:var(--accent-light); color:var(--accent);}
+  .badge.unmatched{background:var(--gold-light); color:var(--gold);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Lazada SOA &amp; VAT Reconciliation</h1>
+      <div class="sub">Upload the income statement + tax invoices for one settlement period. Everything below is editable before you compute.</div>
+    </div>
+    <div class="stamp">FOR BUSY INPUT<br>NET + INPUT VAT SPLIT</div>
+  </header>
+
+  <div class="section">
+    <h2>1. Upload documents <small>PDF text is auto-extracted — review each table before computing</small></h2>
+    <div class="body">
+      <div class="doc-grid">
+
+        <div class="doc-box" id="box-stmt">
+          <h3>Income statement (SOA)</h3>
+          <div class="filerow"><input type="file" accept="application/pdf" id="file-stmt"></div>
+          <div class="status" id="status-stmt">No file loaded yet.</div>
+          <button class="toggle-paste" onclick="togglePaste('stmt')">paste text instead</button>
+          <textarea class="pastefallback" id="paste-stmt" placeholder="Paste extracted text here, then click Parse pasted text"></textarea>
+          <div id="pastebtn-stmt" style="display:none;margin-top:6px;"><button class="secondary" onclick="parsePasted('stmt')">Parse pasted text</button></div>
+          <div class="footerfields">
+            <div><label>Total settlement (PHP)</label><input type="number" step="0.01" id="stmt-total"></div>
+          </div>
+          <table class="linetable" id="table-stmt"><thead><tr><th>Description</th><th style="width:90px">Amount</th><th style="width:20px"></th></tr></thead><tbody></tbody></table>
+          <button class="addrow" onclick="addRowStmt('','')">+ add line</button>
+        </div>
+
+        <div class="doc-box" id="box-inv1">
+          <h3>Invoice 1 — marketplace / ad services</h3>
+          <div class="filerow"><input type="file" accept="application/pdf" id="file-inv1"></div>
+          <div class="status" id="status-inv1">No file loaded yet.</div>
+          <button class="toggle-paste" onclick="togglePaste('inv1')">paste text instead</button>
+          <textarea class="pastefallback" id="paste-inv1" placeholder="Paste extracted text here, then click Parse pasted text"></textarea>
+          <div id="pastebtn-inv1" style="display:none;margin-top:6px;"><button class="secondary" onclick="parsePasted('inv1')">Parse pasted text</button></div>
+          <div class="convrow">
+            <label><input type="radio" name="conv-inv1" value="gross" checked> Items are gross (VAT-inclusive)</label>
+            <label><input type="radio" name="conv-inv1" value="net"> Items are net (VAT-exclusive)</label>
+          </div>
+          <div class="footerfields">
+            <div><label>OR number</label><input type="text" id="inv1-or"></div>
+            <div><label>VATable sales (as printed)</label><input type="number" step="0.01" id="inv1-vatable"></div>
+            <div><label>VAT amount</label><input type="number" step="0.01" id="inv1-vat"></div>
+            <div><label>Total (VAT incl.)</label><input type="number" step="0.01" id="inv1-total"></div>
+          </div>
+          <table class="linetable" id="table-inv1"><thead><tr><th style="width:34px">VAT?</th><th>Description</th><th style="width:90px">Amount</th><th style="width:20px"></th></tr></thead><tbody></tbody></table>
+          <button class="addrow" onclick="addRowInv('inv1','',null,true)">+ add line</button>
+        </div>
+
+        <div class="doc-box" id="box-inv2">
+          <h3>Invoice 2 — ad top-up / sponsored discovery</h3>
+          <div class="filerow"><input type="file" accept="application/pdf" id="file-inv2"></div>
+          <div class="status" id="status-inv2">No file loaded yet.</div>
+          <button class="toggle-paste" onclick="togglePaste('inv2')">paste text instead</button>
+          <textarea class="pastefallback" id="paste-inv2" placeholder="Paste extracted text here, then click Parse pasted text"></textarea>
+          <div id="pastebtn-inv2" style="display:none;margin-top:6px;"><button class="secondary" onclick="parsePasted('inv2')">Parse pasted text</button></div>
+          <div class="convrow">
+            <label><input type="radio" name="conv-inv2" value="gross"> Items are gross (VAT-inclusive)</label>
+            <label><input type="radio" name="conv-inv2" value="net" checked> Items are net (VAT-exclusive)</label>
+          </div>
+          <div class="footerfields">
+            <div><label>OR number</label><input type="text" id="inv2-or"></div>
+            <div><label>VATable sales (as printed)</label><input type="number" step="0.01" id="inv2-vatable"></div>
+            <div><label>VAT amount</label><input type="number" step="0.01" id="inv2-vat"></div>
+            <div><label>Total (VAT incl.)</label><input type="number" step="0.01" id="inv2-total"></div>
+          </div>
+          <table class="linetable" id="table-inv2"><thead><tr><th style="width:34px">VAT?</th><th>Description</th><th style="width:90px">Amount</th><th style="width:20px"></th></tr></thead><tbody></tbody></table>
+          <button class="addrow" onclick="addRowInv('inv2','',null,true)">+ add line</button>
+        </div>
+
+      </div>
+      <div class="hint">Scanned / image-only PDFs won't extract — use "paste text instead" and paste the copied text from the PDF viewer. Convention and VAT-applicability per line are auto-detected from the invoice footer, but always double-check the checkboxes — some Lazada invoices (like Sponsored Discovery vouchers) mix taxable and non-taxable lines under one total.</div>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <button class="primary" onclick="computeAll()">Compute VAT split &amp; reconciliation</button>
+  </div>
+
+  <div id="results" style="display:none;">
+
+    <div class="section">
+      <h2>2. Input VAT split — invoice 1</h2>
+      <div id="vatsplit-inv1"></div>
+    </div>
+
+    <div class="section">
+      <h2>2b. Input VAT split — invoice 2 (top-up)</h2>
+      <div id="vatsplit-inv2"></div>
+    </div>
+
+    <div class="section">
+      <h2>3. Combined input VAT summary <small>use the Excel export for BUSY entry</small></h2>
+      <div class="metricgrid" id="summary-metrics"></div>
+      <div class="body" style="padding-top:0;">
+        <button class="excel" onclick="exportExcel()">Export VAT sheets to Excel</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>4. Reconciliation — invoice 1 vs income statement <small>flags anything on the invoice not itemized in the SOA</small></h2>
+      <div id="reconcile-body"></div>
+    </div>
+
+    <div class="section">
+      <h2>5. Journal voucher draft <small>gross amounts, sign-derived Dr/Cr — same layout as your manual voucher</small></h2>
+      <div class="body">
+        <pre class="voucher" id="voucher-text"></pre>
+        <div class="copybar"><button class="secondary" onclick="copyVoucher()">Copy voucher text</button></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+function round2(n){ return Math.round((n+Number.EPSILON)*100)/100; }
+
+function lastNumber(line){
+  const m = line.match(/-?[\d,]+\.\d{2}/g);
+  if(!m) return null;
+  return parseFloat(m[m.length-1].replace(/,/g,''));
+}
+function fmt(n){
+  if(n===null||n===undefined||isNaN(n)) return '';
+  const neg = n<0;
+  const s = Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (neg?'-':'') + s;
+}
+
+async function extractLines(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  let allLines = [];
+  for(let p=1;p<=pdf.numPages;p++){
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items.map(it=>({str:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0}));
+    items.sort((a,b)=> b.y-a.y || a.x-b.x);
+    let lines=[]; let currentY=null; let currentLine=[];
+    const tol=3;
+    for(const it of items){
+      if(currentY===null || Math.abs(it.y-currentY)>tol){
+        if(currentLine.length) lines.push(currentLine);
+        currentLine=[it]; currentY=it.y;
+      } else {
+        currentLine.push(it);
+      }
+    }
+    if(currentLine.length) lines.push(currentLine);
+    for(const line of lines){
+      line.sort((a,b)=>a.x-b.x);
+      let str=''; let prevEnd=null;
+      for(const it of line){
+        if(prevEnd!==null && (it.x-prevEnd)>2) str+=' ';
+        str+=it.str; prevEnd=it.x+it.w;
+      }
+      if(str.trim()) allLines.push(str.trim());
+    }
+  }
+  return allLines;
+}
+
+function parseInvoiceLines(lines){
+  const items=[]; const footer={};
+  for(const line of lines){
+    const m = line.match(/^(\d{1,2})\s+(.+?)\s+(-?[\d,]+\.\d{2})\s*$/);
+    if(m && !/VATable|VAT Amount|Total Sales|Total Amount/i.test(m[2])){
+      items.push({desc:m[2].trim(), amount: parseFloat(m[3].replace(/,/g,''))});
+      continue;
+    }
+    if(/VATable Sales/i.test(line)) footer.vatable = lastNumber(line);
+    else if(/VAT Amount/i.test(line)) footer.vat = lastNumber(line);
+    else if(/Total Sales/i.test(line)) footer.total = lastNumber(line);
+    else if(/Total Amount due/i.test(line)) footer.totalDue = lastNumber(line);
+    else if(/OR No\.?/i.test(line)){ const mm=line.match(/OR No\.?:?\s*(\S+)/i); if(mm) footer.orNo=mm[1]; }
+  }
+  return {items, footer};
+}
+
+function parseStatementLines(lines){
+  const items=[]; let inSummary=false; let totalSettlement=null;
+  const skip=['Income summary','Sales','Lazada Fees','Logistics','Marketing Fees','Claims','Amount (PHP)'];
+  for(const line of lines){
+    if(/Income detail/i.test(line)) break;
+    if(/Income summary/i.test(line)){ inSummary=true; continue; }
+    if(!inSummary) continue;
+    if(/Total Settlement/i.test(line)){ totalSettlement = lastNumber(line); continue; }
+    const nums = line.match(/-?[\d,]+\.\d{2}/g);
+    if(!nums) continue;
+    const amt = parseFloat(nums[nums.length-1].replace(/,/g,''));
+    let desc = line.replace(/-?[\d,]+\.\d{2}\s*$/,'').trim();
+    if(!desc || skip.includes(desc)) continue;
+    items.push({desc, amount:amt});
+  }
+  return {items, totalSettlement};
+}
+
+function togglePaste(key){
+  const ta = document.getElementById('paste-'+key);
+  const btn = document.getElementById('pastebtn-'+key);
+  const show = ta.style.display !== 'block';
+  ta.style.display = show ? 'block':'none';
+  btn.style.display = show ? 'block':'none';
+}
+
+function parsePasted(key){
+  const text = document.getElementById('paste-'+key).value;
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  applyParse(key, lines);
+}
+
+function combinations(n,k){
+  const result=[]; const combo=[];
+  function backtrack(start){
+    if(combo.length===k){ result.push(combo.slice()); return; }
+    for(let i=start;i<n;i++){ combo.push(i); backtrack(i+1); combo.pop(); }
+  }
+  backtrack(0);
+  return result;
+}
+
+function detectVatable(items, convention, footerVat){
+  const n = items.length;
+  if(footerVat===undefined || footerVat===null || isNaN(footerVat) || n===0) return items.map(()=>true);
+  const contrib = items.map(it => convention==='gross' ? it.amount*(0.12/1.12) : it.amount*0.12);
+  const fullSum = contrib.reduce((a,b)=>a+b,0);
+  const baseDiff = Math.abs(fullSum-footerVat);
+  // Invoices with many lines accumulate a few pesos of rounding drift between
+  // Lazada's own aggregate VAT calc and a per-line sum — that's noise, not a
+  // real exemption. Only go looking for an excluded line once the gap is
+  // clearly bigger than plausible rounding (scales gently with line count).
+  const noiseTolerance = Math.max(2, 0.3*n);
+  if(baseDiff <= noiseTolerance) return items.map(()=>true);
+  const exclusionMatchTol = 1.0;
+  const maxExcl = Math.min(3, n);
+  for(let exclSize=1; exclSize<=maxExcl; exclSize++){
+    const combos = combinations(n, exclSize);
+    for(const idxSet of combos){
+      let s = fullSum;
+      idxSet.forEach(i=> s -= contrib[i]);
+      if(Math.abs(s-footerVat) < exclusionMatchTol){
+        return items.map((_,i)=> !idxSet.includes(i));
+      }
+    }
+  }
+  return items.map(()=>true);
+}
+
+function detectConvention(items, footerTotal){
+  const sumItems = items.reduce((a,b)=>a+b.amount,0);
+  if(footerTotal===undefined || footerTotal===null || isNaN(footerTotal)) return 'gross';
+  if(Math.abs(sumItems-footerTotal) < 1.5) return 'gross';
+  return 'net';
+}
+
+function setConvention(key, val){
+  const radios = document.querySelectorAll('input[name="conv-'+key+'"]');
+  radios.forEach(r=>{ r.checked = (r.value===val); });
+}
+function getConvention(key){
+  const el = document.querySelector('input[name="conv-'+key+'"]:checked');
+  return el ? el.value : 'gross';
+}
+
+function applyParse(key, lines){
+  if(key==='stmt'){
+    const {items, totalSettlement} = parseStatementLines(lines);
+    renderStmtTable(items);
+    if(totalSettlement!==null) document.getElementById('stmt-total').value = totalSettlement;
+    setStatus('stmt', items.length? `Parsed ${items.length} lines.`:'No lines matched — check paste or edit manually.', items.length?'ok':'warn');
+  } else {
+    const {items, footer} = parseInvoiceLines(lines);
+    const total = footer.total!==undefined?footer.total:footer.totalDue;
+    const convention = detectConvention(items, total);
+    setConvention(key, convention);
+    const vatableFlags = detectVatable(items, convention, footer.vat);
+    const itemsWithFlags = items.map((it,i)=>({...it, vatable: vatableFlags[i]}));
+    renderInvTable(key, itemsWithFlags);
+    if(footer.vatable!==undefined) document.getElementById(key+'-vatable').value = footer.vatable;
+    if(footer.vat!==undefined) document.getElementById(key+'-vat').value = footer.vat;
+    if(total!==undefined) document.getElementById(key+'-total').value = total;
+    if(footer.orNo) document.getElementById(key+'-or').value = footer.orNo;
+    const excludedCount = vatableFlags.filter(v=>!v).length;
+    let msg = items.length? `Parsed ${items.length} line items. Detected ${convention==='gross'?'gross (VAT-inclusive)':'net (VAT-exclusive)'} convention.` : 'No line items matched — check paste or edit manually.';
+    if(excludedCount>0){
+      const names = itemsWithFlags.filter(it=>!it.vatable).map(it=>it.desc).join(', ');
+      msg += ` Auto-flagged as non-VATable: ${names}. Verify the checkboxes.`;
+    }
+    setStatus(key, msg, items.length?(excludedCount>0?'warn':'ok'):'warn');
+  }
+}
+
+function setStatus(key, msg, cls){
+  const el = document.getElementById('status-'+key);
+  el.textContent = msg;
+  el.className = 'status '+(cls||'');
+}
+
+function renderStmtTable(items){
+  const tbody = document.querySelector('#table-stmt tbody');
+  tbody.innerHTML='';
+  items.forEach(it=> addRowStmt(it.desc, it.amount));
+}
+function addRowStmt(desc, amount){
+  const tbody = document.querySelector('#table-stmt tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" value="${(desc||'').replace(/"/g,'&quot;')}"></td>
+    <td class="num"><input type="number" step="0.01" value="${amount!==undefined&&amount!==null&&amount!==''?amount:''}"></td>
+    <td><button class="rowbtn" onclick="this.closest('tr').remove()">&times;</button></td>`;
+  tbody.appendChild(tr);
+}
+function readStmtTable(){
+  const rows = document.querySelectorAll('#table-stmt tbody tr');
+  const out=[];
+  rows.forEach(r=>{
+    const inputs = r.querySelectorAll('input');
+    const desc = inputs[0].value.trim();
+    const amount = parseFloat(inputs[1].value);
+    if(desc && !isNaN(amount)) out.push({desc, amount});
+  });
+  return out;
+}
+
+function renderInvTable(key, items){
+  const tbody = document.querySelector('#table-'+key+' tbody');
+  tbody.innerHTML='';
+  items.forEach(it=> addRowInv(key, it.desc, it.amount, it.vatable!==false));
+}
+function addRowInv(key, desc, amount, vatable){
+  if(vatable===undefined||vatable===null) vatable=true;
+  const tbody = document.querySelector('#table-'+key+' tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="chk"><input type="checkbox" ${vatable?'checked':''}></td>
+    <td><input type="text" value="${(desc||'').replace(/"/g,'&quot;')}"></td>
+    <td class="num"><input type="number" step="0.01" value="${amount!==undefined&&amount!==null&&amount!==''?amount:''}"></td>
+    <td><button class="rowbtn" onclick="this.closest('tr').remove()">&times;</button></td>`;
+  tbody.appendChild(tr);
+}
+function readInvTable(key){
+  const rows = document.querySelectorAll('#table-'+key+' tbody tr');
+  const out=[];
+  rows.forEach(r=>{
+    const chk = r.querySelector('input[type=checkbox]');
+    const inputs = r.querySelectorAll('input[type=text], input[type=number]');
+    const desc = inputs[0].value.trim();
+    const amount = parseFloat(inputs[1].value);
+    if(desc && !isNaN(amount)) out.push({desc, amount, vatable: chk.checked});
+  });
+  return out;
+}
+
+['stmt','inv1','inv2'].forEach(key=>{
+  document.getElementById('file-'+key).addEventListener('change', async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    setStatus(key, 'Reading PDF...', '');
+    try{
+      const lines = await extractLines(file);
+      if(!lines.length){
+        setStatus(key, 'No text found — this may be a scanned image. Use "paste text instead".', 'err');
+        return;
+      }
+      applyParse(key, lines);
+    }catch(err){
+      setStatus(key, 'Could not read PDF ('+err.message+'). Try "paste text instead".', 'err');
+    }
+  });
+});
+
+function computeVatSet(items, convention, footerVat){
+  // Anchors the split to the invoice's own printed VAT Amount (the source of
+  // truth) instead of re-deriving VAT independently per line. Independent
+  // per-line division (amount/1.12, rounded per row) drifts a few centavos
+  // away from what the invoice actually states once you sum 15-20 lines.
+  // Here we allocate the invoice's printed VAT proportionally across the
+  // VATable lines (weighted by each line's own amount), then push any
+  // leftover rounding centavo onto the largest line so the sheet ties out
+  // to the invoice exactly, every time.
+  const n = items.length;
+  const vats = new Array(n).fill(0);
+  const nets = new Array(n).fill(0);
+  const grosses = new Array(n).fill(0);
+  const vatIdx = [];
+  items.forEach((it,i)=>{ if(it.vatable) vatIdx.push(i); });
+  const baseSum = vatIdx.reduce((a,i)=>a+items[i].amount, 0);
+  const useFooter = footerVat!==undefined && footerVat!==null && !isNaN(footerVat) && baseSum!==0;
+
+  if(useFooter){
+    let allocated=0;
+    const rowVat=[];
+    vatIdx.forEach(i=>{
+      const raw = footerVat * (items[i].amount/baseSum);
+      const r = round2(raw);
+      rowVat.push(r); allocated += r;
+    });
+    const residual = round2(footerVat - allocated);
+    if(rowVat.length){
+      let maxK=0;
+      for(let k=1;k<vatIdx.length;k++) if(Math.abs(items[vatIdx[k]].amount) > Math.abs(items[vatIdx[maxK]].amount)) maxK=k;
+      rowVat[maxK] = round2(rowVat[maxK] + residual);
+    }
+    vatIdx.forEach((i,k)=>{ vats[i]=rowVat[k]; });
+  } else {
+    vatIdx.forEach(i=>{
+      if(convention==='gross'){
+        const net = items[i].amount/1.12;
+        vats[i] = round2(items[i].amount-net);
+      } else {
+        vats[i] = round2(items[i].amount*0.12);
+      }
+    });
+  }
+
+  items.forEach((it,i)=>{
+    if(!it.vatable){ nets[i]=round2(it.amount); grosses[i]=round2(it.amount); vats[i]=0; return; }
+    if(convention==='gross'){ grosses[i]=round2(it.amount); nets[i]=round2(it.amount-vats[i]); }
+    else { nets[i]=round2(it.amount); grosses[i]=round2(it.amount+vats[i]); }
+  });
+
+  return items.map((it,i)=>({desc:it.desc, amount:it.amount, vatable:it.vatable, net:nets[i], vat:vats[i], gross:grosses[i]}));
+}
+
+function getFinalTotals(items, convention, footer){
+  const footerVat = footer && !isNaN(footer.vat) ? footer.vat : undefined;
+  const computed = computeVatSet(items, convention, footerVat);
+  let cn=0, cv=0, cg=0;
+  computed.forEach(it=>{ cn+=it.net; cv+=it.vat; cg+=it.gross; });
+  cn=round2(cn); cv=round2(cv); cg=round2(cg);
+  // The invoice's own printed figures are the source of truth for the FINAL
+  // reported numbers — never a recomputed sum. Per-line detail is still shown
+  // for reference (and always adds up internally), but Net / Input VAT /
+  // Gross that get reported to the summary and the Excel export are pulled
+  // directly from the invoice footer whenever it's available.
+  const net = footer && !isNaN(footer.vatable) ? footer.vatable : cn;
+  const vat = footer && !isNaN(footer.vat) ? footer.vat : cv;
+  const gross = footer && !isNaN(footer.total) ? footer.total : cg;
+  return {computed, net, vat, gross, computedNet:cn, computedVat:cv, computedGross:cg};
+}
+
+function renderVatSplitTable(containerId, items, footer, convention){
+  const {computed, net, vat, gross, computedVat} = getFinalTotals(items, convention, footer);
+  let rows='';
+  computed.forEach(it=>{
+    const rowClass = it.vatable ? '' : 'novat';
+    rows += `<tr class="${rowClass}"><td class="desc">${it.desc}${it.vatable?'':' <span class="badge unmatched">no vat</span>'}</td><td class="num">${fmt(it.amount)}</td><td class="num">${fmt(it.net)}</td><td class="num">${fmt(it.vat)}</td></tr>`;
+  });
+  const footerVat = footer && !isNaN(footer.vat) ? footer.vat : null;
+
+  let checks = '';
+  checks += `<div class="checkline info"><span>Convention used</span><span class="val">${convention==='gross'?'Gross (VAT-inclusive line amounts)':'Net (VAT-exclusive line amounts)'}</span></div>`;
+  checks += `<div class="checkline info"><span>Final Net / Input VAT reported below</span><span class="val">taken directly from the invoice's printed totals</span></div>`;
+  if(footerVat!==null){
+    const diff = round2(computedVat-footerVat);
+    if(Math.abs(diff)>0.01){
+      checks += `<div class="checkline info"><span>Per-line allocation vs invoice VAT (reference only)</span><span class="val">${fmt(computedVat)} vs ${fmt(footerVat)} &nbsp; (${diff>=0?'+':''}${fmt(diff)})</span></div>`;
+    }
+  }
+
+  document.getElementById(containerId).innerHTML = `
+    <div class="body" style="padding-top:0;">
+    <table class="results">
+      <thead><tr><th>Description</th><th class="num">Amount</th><th class="num">Net</th><th class="num">Input VAT</th></tr></thead>
+      <tbody>${rows}
+      <tr class="total"><td>Total (per invoice)</td><td class="num">${fmt(items.reduce((a,b)=>a+b.amount,0))}</td><td class="num">${fmt(net)}</td><td class="num">${fmt(vat)}</td></tr>
+      </tbody>
+    </table>
+    </div>
+    ${checks}
+  `;
+  return {netSum:net, vatSum:vat, grossSum:gross};
+}
+
+let lastCompute = null;
+
+function computeAll(){
+  const stmtItems = readStmtTable();
+  const inv1Items = readInvTable('inv1');
+  const inv2Items = readInvTable('inv2');
+  const stmtTotal = parseFloat(document.getElementById('stmt-total').value)||null;
+  const conv1 = getConvention('inv1');
+  const conv2 = getConvention('inv2');
+
+  const inv1Footer = {
+    vatable: parseFloat(document.getElementById('inv1-vatable').value),
+    vat: parseFloat(document.getElementById('inv1-vat').value),
+    total: parseFloat(document.getElementById('inv1-total').value)
+  };
+  const inv2Footer = {
+    vatable: parseFloat(document.getElementById('inv2-vatable').value),
+    vat: parseFloat(document.getElementById('inv2-vat').value),
+    total: parseFloat(document.getElementById('inv2-total').value)
+  };
+
+  const s1 = renderVatSplitTable('vatsplit-inv1', inv1Items, inv1Footer, conv1);
+  const s2 = renderVatSplitTable('vatsplit-inv2', inv2Items, inv2Footer, conv2);
+
+  const combinedVat = round2(s1.vatSum + s2.vatSum);
+  const combinedNet = round2(s1.netSum + s2.netSum);
+  const combinedGross = round2(s1.grossSum + s2.grossSum);
+
+  document.getElementById('summary-metrics').innerHTML = `
+    <div class="metric"><div class="label">Combined net expense (excl. VAT)</div><div class="value">${fmt(combinedNet)}</div></div>
+    <div class="metric gold"><div class="label">Combined input VAT</div><div class="value">${fmt(combinedVat)}</div></div>
+  `;
+
+  const used = new Array(stmtItems.length).fill(false);
+  const matchedRows = [];
+  const unmatchedRows = [];
+  inv1Items.forEach(inv=>{
+    let matchIdx=-1;
+    for(let i=0;i<stmtItems.length;i++){
+      if(used[i]) continue;
+      if(Math.abs(Math.abs(stmtItems[i].amount)-Math.abs(inv.amount))<0.02){ matchIdx=i; break; }
+    }
+    if(matchIdx>=0){ used[matchIdx]=true; matchedRows.push({inv, stmt:stmtItems[matchIdx]}); }
+    else unmatchedRows.push(inv);
+  });
+
+  let reconHtml = `<div class="body" style="padding-top:0;"><table class="results">
+    <thead><tr><th>Invoice 1 line</th><th class="num">Amount</th><th>Match in income statement</th><th style="width:90px">Status</th></tr></thead><tbody>`;
+  matchedRows.forEach(m=>{
+    reconHtml += `<tr><td>${m.inv.desc}</td><td class="num">${fmt(m.inv.amount)}</td><td>${m.stmt.desc}</td><td><span class="badge matched">matched</span></td></tr>`;
+  });
+  unmatchedRows.forEach(u=>{
+    reconHtml += `<tr class="flag"><td class="desc">${u.desc}</td><td class="num">${fmt(u.amount)}</td><td>&mdash;</td><td><span class="badge unmatched">not itemized</span></td></tr>`;
+  });
+  reconHtml += `</tbody></table></div>`;
+  if(unmatchedRows.length){
+    const sum = unmatchedRows.reduce((a,b)=>a+b.amount,0);
+    reconHtml += `<div class="hint" style="padding:0 18px 16px;">${unmatchedRows.length} line(s) on the invoice total ${fmt(sum)} but are not broken out as separate lines in the income statement — verify these are still reflected in your settlement/cash figures.</div>`;
+  } else {
+    reconHtml += `<div class="hint" style="padding:0 18px 16px;">Every invoice 1 line matched a corresponding income statement line.</div>`;
+  }
+  document.getElementById('reconcile-body').innerHTML = reconHtml;
+
+  const drLines=[]; const crLines=[];
+  let itemPriceCreditLine=null;
+  stmtItems.forEach(it=>{
+    if(/^Item Price Credit$/i.test(it.desc)){ itemPriceCreditLine=it; return; }
+    if(it.amount<0) drLines.push({desc:it.desc, amount:Math.abs(it.amount)});
+    else if(it.amount>0) crLines.push({desc:it.desc, amount:it.amount});
+  });
+  unmatchedRows.forEach(u=> drLines.push({desc:u.desc+' (per invoice)', amount:Math.abs(u.amount)}));
+  const inv2Total = parseFloat(document.getElementById('inv2-total').value) || s2.grossSum;
+  if(inv2Total) drLines.push({desc:'Topup - Lazada', amount:inv2Total});
+
+  const mainCredit = itemPriceCreditLine ? itemPriceCreditLine.amount : (stmtTotal||0);
+  const totalCr = mainCredit + crLines.reduce((a,b)=>a+b.amount,0);
+  const totalDrExclCash = drLines.reduce((a,b)=>a+b.amount,0);
+  const cashInBank = round2(totalCr - totalDrExclCash);
+
+  let voucherText = '';
+  voucherText += `Cr  Various Customers of Lazada                         ${fmt(mainCredit).padStart(14)}\n`;
+  drLines.forEach(d=> voucherText += `Dr  ${d.desc.padEnd(50).slice(0,50)}${fmt(d.amount).padStart(14)}\n`);
+  voucherText += `Dr  Cash in Bank                                       ${fmt(cashInBank).padStart(14)}\n`;
+  crLines.forEach(c=> voucherText += `Cr  ${c.desc.padEnd(50).slice(0,50)}${fmt(c.amount).padStart(14)}\n`);
+  const grandTotal = mainCredit + crLines.reduce((a,b)=>a+b.amount,0);
+  voucherText += `\nTotal Dr = Total Cr = ${fmt(grandTotal)}\n`;
+  voucherText += `\n(Cash in Bank is the balancing figure — compare against your actual bank credit for this settlement.)`;
+
+  document.getElementById('voucher-text').textContent = voucherText;
+  document.getElementById('results').style.display='block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+
+  lastCompute = {inv1Items, inv2Items, conv1, conv2, s1, s2, matchedRows, unmatchedRows, combinedNet, combinedVat, combinedGross};
+}
+
+function copyVoucher(){
+  const text = document.getElementById('voucher-text').textContent;
+  navigator.clipboard.writeText(text);
+}
+
+function sheetFromItems(items, convention, footer){
+  const rows=[["Description","Vatable","Amount","Net","Input VAT"]];
+  const {computed, net, vat} = getFinalTotals(items, convention, footer);
+  let sa=0;
+  computed.forEach(it=>{
+    sa+=it.amount;
+    rows.push([it.desc, it.vatable?"Yes":"No", it.amount, it.net, it.vat]);
+  });
+  rows.push(["Total (per invoice)","", round2(sa), net, vat]);
+  return XLSX.utils.aoa_to_sheet(rows);
+}
+
+function exportExcel(){
+  if(!lastCompute){ computeAll(); }
+  const inv1Items = readInvTable('inv1');
+  const inv2Items = readInvTable('inv2');
+  const conv1 = getConvention('inv1');
+  const conv2 = getConvention('inv2');
+  const inv1Footer = {
+    vatable: parseFloat(document.getElementById('inv1-vatable').value),
+    vat: parseFloat(document.getElementById('inv1-vat').value),
+    total: parseFloat(document.getElementById('inv1-total').value)
+  };
+  const inv2Footer = {
+    vatable: parseFloat(document.getElementById('inv2-vatable').value),
+    vat: parseFloat(document.getElementById('inv2-vat').value),
+    total: parseFloat(document.getElementById('inv2-total').value)
+  };
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheetFromItems(inv1Items, conv1, inv1Footer), "Invoice1 VAT split");
+  XLSX.utils.book_append_sheet(wb, sheetFromItems(inv2Items, conv2, inv2Footer), "Invoice2 VAT split");
+
+  const s1 = getFinalTotals(inv1Items, conv1, inv1Footer);
+  const s2 = getFinalTotals(inv2Items, conv2, inv2Footer);
+  const summaryRows = [
+    ["", "Net", "Input VAT"],
+    ["Invoice 1 (per invoice)", s1.net, s1.vat],
+    ["Invoice 2 (per invoice)", s2.net, s2.vat],
+    ["Combined", round2(s1.net+s2.net), round2(s1.vat+s2.vat)]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "Summary");
+
+  if(lastCompute){
+    const reconRows = [["Invoice 1 line","Amount","Matched SOA line","Status"]];
+    lastCompute.matchedRows.forEach(m=> reconRows.push([m.inv.desc, m.inv.amount, m.stmt.desc, "Matched"]));
+    lastCompute.unmatchedRows.forEach(u=> reconRows.push([u.desc, u.amount, "", "Not itemized in SOA"]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reconRows), "Reconciliation");
+  }
+
+  XLSX.writeFile(wb, "lazada_vat_reconciliation.xlsx");
+}
+
+</script>
+</body>
+</html>
